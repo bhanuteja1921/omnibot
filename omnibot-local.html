@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>OmniBot Local — Free AI on Mac</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@300;400;500;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#050709;
+  --s1:#0a0e14;
+  --s2:#0f1520;
+  --s3:#161e2c;
+  --s4:#1c2638;
+  --jade:#00c896;
+  --jade2:#00e8ac;
+  --jglow:#00c89630;
+  --amber:#f59e0b;
+  --rose:#fb7185;
+  --sky:#38bdf8;
+  --violet:#818cf8;
+  --text:#dde4f0;
+  --muted:#4b5a72;
+  --border:#1a2334;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Outfit',sans-serif;
+  display:flex;flex-direction:column;
+}
+
+/* ── Animated grid background ── */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:
+    linear-gradient(var(--border) 1px,transparent 1px),
+    linear-gradient(90deg,var(--border) 1px,transparent 1px);
+  background-size:40px 40px;
+  opacity:.25;pointer-events:none;z-index:0;
+}
+body::after{
+  content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse at 10% 50%,#00c89610 0%,transparent 45%),
+    radial-gradient(ellipse at 90% 20%,#818cf810 0%,transparent 45%);
+  pointer-events:none;z-index:0;
+}
+
+/* ══ SETUP MODAL ══ */
+#setupModal{
+  position:fixed;inset:0;z-index:200;
+  background:#050709f0;backdrop-filter:blur(12px);
+  display:flex;align-items:center;justify-content:center;
+  padding:16px;overflow-y:auto;
+}
+.modal-wrap{
+  max-width:760px;width:100%;
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:20px;
+  overflow:hidden;
+  box-shadow:0 0 80px #00c89615, 0 0 160px #00c89608;
+  animation:riseUp .5s cubic-bezier(.16,1,.3,1);
+}
+@keyframes riseUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+
+.modal-hero{
+  padding:32px 36px 24px;
+  background:linear-gradient(135deg,#0a0e14,#0f1824);
+  border-bottom:1px solid var(--border);
+  position:relative;overflow:hidden;
+}
+.modal-hero::after{
+  content:'';position:absolute;top:-60px;right:-60px;
+  width:220px;height:220px;border-radius:50%;
+  background:radial-gradient(circle,#00c89618,transparent 70%);
+}
+.hero-eyebrow{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:3px;text-transform:uppercase;
+  color:var(--jade);margin-bottom:10px;
+  display:flex;align-items:center;gap:8px;
+}
+.hero-eyebrow::before{content:'';display:inline-block;width:20px;height:1px;background:var(--jade);}
+.modal-title{
+  font-family:'DM Serif Display',serif;font-size:30px;
+  color:var(--text);line-height:1.15;margin-bottom:8px;
+}
+.modal-title em{color:var(--jade);font-style:italic;}
+.modal-sub{color:var(--muted);font-size:14px;line-height:1.6;}
+
+.modal-body{padding:32px 36px;max-height:calc(100vh - 280px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+
+/* ── Why Ollama callout ── */
+.why-box{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
+  margin-bottom:28px;
+}
+.why-item{
+  background:var(--s2);border:1px solid var(--border);border-radius:12px;
+  padding:14px;text-align:center;
+}
+.why-icon{font-size:22px;margin-bottom:6px;}
+.why-label{font-size:12px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.why-desc{font-size:11px;color:var(--muted);line-height:1.4;}
+
+/* ── Steps ── */
+.steps-title{
+  font-family:'JetBrains Mono',monospace;font-size:9px;
+  letter-spacing:3px;color:var(--muted);text-transform:uppercase;
+  margin-bottom:18px;
+}
+.step{
+  display:grid;grid-template-columns:48px 1fr;gap:16px;
+  margin-bottom:24px;
+  animation:fadeUp .4s ease both;
+}
+.step:nth-child(1){animation-delay:.05s}.step:nth-child(2){animation-delay:.1s}
+.step:nth-child(3){animation-delay:.15s}.step:nth-child(4){animation-delay:.2s}
+.step:nth-child(5){animation-delay:.25s}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.step-left{display:flex;flex-direction:column;align-items:center;gap:0;}
+.step-num{
+  width:36px;height:36px;border-radius:50%;
+  border:1.5px solid var(--jade);
+  color:var(--jade);font-family:'JetBrains Mono',monospace;
+  font-weight:700;font-size:14px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.step-line{width:1px;flex:1;background:linear-gradient(var(--jade)30,transparent);margin-top:4px;min-height:20px;}
+.step-right{padding-top:4px;}
+.step-title{font-size:15px;font-weight:600;color:var(--text);margin-bottom:5px;}
+.step-desc{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:8px;}
+
+/* ── Code snippets ── */
+.cmd{
+  background:#000;
+  border:1px solid var(--border);
+  border-left:2px solid var(--jade);
+  border-radius:8px;padding:11px 14px;
+  font-family:'JetBrains Mono',monospace;font-size:12px;
+  color:#7dd3fc;position:relative;
+  cursor:pointer;transition:border-color .2s;margin:6px 0;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.cmd:hover{border-left-color:var(--jade2);}
+.cmd-text{flex:1;word-break:break-all;}
+.copy-tag{
+  flex-shrink:0;font-size:9px;letter-spacing:1px;
+  color:var(--muted);background:var(--s3);
+  border:1px solid var(--border);border-radius:4px;
+  padding:2px 7px;transition:all .2s;
+}
+.cmd:hover .copy-tag{color:var(--jade);border-color:var(--jade);}
+.copy-tag.copied{color:var(--jade2) !important;border-color:var(--jade2) !important;}
+
+.note{
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:8px;padding:10px 14px;
+  font-size:12px;color:var(--muted);
+  display:flex;gap:8px;line-height:1.5;margin:6px 0;
+}
+.note.green{border-left:3px solid var(--jade);background:#001a12;}
+.note.amber{border-left:3px solid var(--amber);background:#1a1000;}
+.note.sky{border-left:3px solid var(--sky);background:#001020;}
+
+/* ── Model table ── */
+.model-table{width:100%;border-collapse:collapse;font-size:12px;margin:10px 0;}
+.model-table th{
+  background:var(--s3);padding:8px 12px;text-align:left;
+  font-family:'JetBrains Mono',monospace;font-size:9px;
+  letter-spacing:2px;color:var(--muted);text-transform:uppercase;
+  border-bottom:1px solid var(--border);
+}
+.model-table td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.model-table tr:last-child td{border-bottom:none;}
+.model-table tr:hover td{background:var(--s2);}
+.badge{
+  display:inline-block;padding:2px 8px;border-radius:10px;
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+}
+.badge.best{background:#00200f;color:var(--jade);border:1px solid var(--jade);}
+.badge.good{background:#1a1200;color:var(--amber);border:1px solid var(--amber);}
+.badge.fast{background:#0a0020;color:var(--violet);border:1px solid var(--violet);}
+.rec-row td{background:var(--s2) !important;}
+
+/* ── Connection tester ── */
+.conn-test{
+  background:var(--s2);border:1px solid var(--border);border-radius:12px;
+  padding:18px 20px;margin-top:20px;
+}
+.conn-title{font-size:13px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.conn-row{display:flex;gap:8px;align-items:center;margin-bottom:10px;}
+#ollamaUrl{
+  flex:1;background:#000;border:1px solid var(--border);
+  border-radius:8px;padding:9px 13px;
+  font-family:'JetBrains Mono',monospace;font-size:13px;
+  color:var(--text);outline:none;transition:border-color .2s;
+}
+#ollamaUrl:focus{border-color:var(--jade);box-shadow:0 0 0 3px var(--jglow);}
+.test-btn{
+  padding:9px 18px;border-radius:8px;
+  background:transparent;border:1.5px solid var(--jade);
+  color:var(--jade);font-family:'JetBrains Mono',monospace;
+  font-size:12px;cursor:pointer;transition:all .2s;white-space:nowrap;
+}
+.test-btn:hover{background:var(--jade);color:#000;}
+
+#modelSelect{
+  width:100%;background:#000;border:1px solid var(--border);
+  border-radius:8px;padding:9px 13px;
+  font-family:'JetBrains Mono',monospace;font-size:13px;
+  color:var(--text);outline:none;margin-bottom:10px;
+  transition:border-color .2s;
+}
+#modelSelect:focus{border-color:var(--jade);}
+#connStatus{font-size:12px;font-family:'JetBrains Mono',monospace;min-height:18px;}
+
+.launch-btn{
+  width:100%;padding:13px;border-radius:10px;
+  background:linear-gradient(135deg,var(--jade),#00b37d);
+  border:none;color:#000;font-family:'Outfit',sans-serif;
+  font-weight:700;font-size:15px;cursor:pointer;transition:all .25s;
+  margin-top:12px;letter-spacing:.3px;
+}
+.launch-btn:hover{transform:translateY(-2px);box-shadow:0 8px 30px var(--jglow);}
+.launch-btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none;}
+
+.skip-link{
+  text-align:center;margin-top:12px;
+  font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--muted);
+}
+.skip-link a{color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+.skip-link a:hover{color:var(--text);}
+
+/* ══ HEADER ══ */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 24px;
+  background:var(--s1);border-bottom:1px solid var(--border);
+  position:relative;z-index:10;flex-shrink:0;
+}
+.logo{display:flex;align-items:center;gap:12px;}
+.logo-mark{
+  width:38px;height:38px;border-radius:10px;
+  border:1.5px solid var(--jade);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'DM Serif Display',serif;font-size:20px;color:var(--jade);
+  box-shadow:0 0 16px var(--jglow);
+  animation:logoGlow 3s ease-in-out infinite;
+}
+@keyframes logoGlow{0%,100%{box-shadow:0 0 16px var(--jglow)}50%{box-shadow:0 0 30px #00c89650}}
+.logo-name{font-family:'DM Serif Display',serif;font-size:20px;color:var(--text);}
+.logo-name span{color:var(--jade);}
+.logo-sub{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);}
+.hdr-right{display:flex;align-items:center;gap:10px;}
+.hdr-pill{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:20px;padding:5px 12px;color:var(--muted);
+  display:flex;align-items:center;gap:6px;
+}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--jade);box-shadow:0 0 6px var(--jade);animation:blinkDot 2s infinite;}
+@keyframes blinkDot{0%,100%{opacity:1}50%{opacity:.3}}
+.clk{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);}
+.hdr-btn{
+  background:transparent;border:1px solid var(--border);
+  color:var(--muted);border-radius:7px;padding:5px 11px;
+  font-family:'JetBrains Mono',monospace;font-size:10px;cursor:pointer;transition:all .2s;
+}
+.hdr-btn:hover{color:var(--jade);border-color:var(--jade);}
+
+/* ══ LAYOUT ══ */
+.app{display:flex;flex:1;overflow:hidden;position:relative;z-index:1;}
+
+/* ── Sidebar ── */
+.sidebar{
+  width:210px;flex-shrink:0;
+  background:var(--s1);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+}
+.sb-sec{padding:14px 12px;border-bottom:1px solid var(--border);}
+.sb-label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:8px;}
+.sb-btn{
+  display:flex;align-items:center;gap:9px;
+  width:100%;padding:7px 9px;border-radius:8px;
+  background:transparent;border:none;color:var(--text);
+  font-family:'Outfit',sans-serif;font-size:13px;
+  cursor:pointer;text-align:left;transition:all .2s;margin-bottom:2px;
+}
+.sb-btn:hover,.sb-btn.on{background:var(--s2);}
+.sb-btn.on{color:var(--jade);}
+.sb-icon{font-size:14px;width:18px;text-align:center;}
+
+.stat-card{background:var(--s2);border:1px solid var(--border);border-radius:9px;padding:9px 11px;margin-bottom:6px;}
+.stat-lbl{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+.stat-v{font-size:14px;font-weight:600;margin-top:2px;}
+.jade{color:var(--jade)}.amber{color:var(--amber)}.sky{color:var(--sky)}.violet{color:var(--violet)}
+
+/* ── Chat ── */
+.chat{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.msgs{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+
+@keyframes msgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.msg{display:flex;gap:11px;animation:msgIn .3s ease;}
+.msg.u{flex-direction:row-reverse;}
+.av{width:34px;height:34px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;}
+.av.bot{border:1.5px solid var(--jade);color:var(--jade);font-family:'DM Serif Display',serif;font-size:16px;box-shadow:0 0 12px var(--jglow);}
+.av.usr{background:linear-gradient(135deg,var(--sky),var(--violet));color:#000;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:11px;}
+.bubble{
+  max-width:76%;background:var(--s2);border:1px solid var(--border);
+  border-radius:14px;padding:13px 16px;font-size:14px;line-height:1.7;
+}
+.msg.u .bubble{background:var(--s3);border-color:var(--s4);}
+.meta{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);margin-top:5px;}
+.bubble strong{color:var(--jade2);}
+.bubble em{color:var(--sky);}
+.bubble code{background:var(--s3);padding:1px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--amber);}
+.bubble pre{background:#000;border:1px solid var(--border);border-radius:8px;padding:12px;margin:8px 0;overflow-x:auto;}
+.bubble pre code{background:transparent;padding:0;color:#e2e8f0;}
+.bubble ul,.bubble ol{padding-left:18px;margin:6px 0;}
+.bubble li{margin-bottom:3px;}
+.bubble h3{font-family:'DM Serif Display',serif;font-size:16px;color:var(--jade);margin:10px 0 5px;}
+.bubble hr{border:none;border-top:1px solid var(--border);margin:10px 0;}
+.bubble p{margin-bottom:6px;}.bubble p:last-child{margin:0;}
+
+/* Welcome card */
+.welcome{
+  background:linear-gradient(135deg,var(--s2),var(--s3));
+  border:1px solid var(--border);border-radius:16px;padding:24px;
+  animation:msgIn .5s ease;
+}
+.wc-title{font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:4px;}
+.wc-title em{color:var(--jade);font-style:italic;}
+.wc-sub{color:var(--muted);font-size:13px;margin-bottom:16px;}
+.grid8{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.gc{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:9px;padding:10px 8px;text-align:center;cursor:pointer;transition:all .2s;
+}
+.gc:hover{border-color:var(--jade);transform:translateY(-2px);box-shadow:0 4px 16px var(--jglow);}
+.gc-e{font-size:18px;margin-bottom:3px;}
+.gc-n{font-size:10px;color:var(--muted);}
+
+/* Typing */
+.typing{display:flex;gap:11px;animation:msgIn .3s ease;}
+.t-dots{background:var(--s2);border:1px solid var(--border);border-radius:14px;padding:13px 16px;display:flex;gap:5px;align-items:center;}
+.t-dots span{width:6px;height:6px;border-radius:50%;background:var(--jade);animation:td 1.2s ease-in-out infinite;}
+.t-dots span:nth-child(2){animation-delay:.2s}.t-dots span:nth-child(3){animation-delay:.4s}
+@keyframes td{0%,100%{opacity:.2;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+
+/* Streaming cursor */
+.cursor{display:inline-block;width:2px;height:14px;background:var(--jade);margin-left:2px;vertical-align:middle;animation:blink .7s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* Error */
+.err-box{color:var(--rose);background:#1a0510;border:1px solid #7f1d3a;border-radius:8px;padding:10px 14px;font-size:13px;}
+
+/* Input */
+.input-area{padding:14px 20px;background:var(--s1);border-top:1px solid var(--border);flex-shrink:0;}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;}
+.chip{
+  padding:4px 11px;border-radius:20px;
+  background:var(--s2);border:1px solid var(--border);
+  font-size:11px;color:var(--muted);cursor:pointer;
+  font-family:'JetBrains Mono',monospace;transition:all .2s;white-space:nowrap;
+}
+.chip:hover{border-color:var(--jade);color:var(--jade);}
+.inp-wrap{
+  display:flex;gap:9px;align-items:flex-end;
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:13px;padding:10px 13px;
+  transition:border-color .2s,box-shadow .2s;
+}
+.inp-wrap:focus-within{border-color:var(--jade);box-shadow:0 0 0 3px var(--jglow);}
+#ci{
+  flex:1;background:transparent;border:none;outline:none;
+  color:var(--text);font-family:'Outfit',sans-serif;font-size:14px;
+  resize:none;max-height:100px;min-height:22px;line-height:1.5;
+}
+#ci::placeholder{color:var(--muted);}
+.send{
+  width:34px;height:34px;border-radius:8px;
+  background:var(--jade);border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;transition:all .2s;flex-shrink:0;color:#000;
+}
+.send:hover{transform:scale(1.08);box-shadow:0 0 18px var(--jglow);}
+.send:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none;}
+.inp-info{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.inp-stat{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);}
+.inp-stat span{color:var(--jade);}
+.clear-btn{background:transparent;border:none;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:9px;cursor:pointer;transition:color .2s;}
+.clear-btn:hover{color:var(--rose);}
+
+.datechip{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:3px 10px;text-align:center;margin:4px auto;max-width:220px;}
+
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;z-index:500;background:var(--s2);border:1px solid var(--border);border-left:3px solid var(--jade);border-radius:10px;padding:10px 14px;font-size:12px;font-family:'JetBrains Mono',monospace;max-width:280px;animation:toastIn .3s ease,toastOut .3s ease 2.7s forwards;}
+@keyframes toastIn{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes toastOut{to{transform:translateY(10px);opacity:0}}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ SETUP MODAL ══════════════ -->
+<div id="setupModal">
+ <div class="modal-wrap">
+  <div class="modal-hero">
+   <div class="hero-eyebrow">FREE LOCAL AI · MAC · 16GB RAM</div>
+   <div class="modal-title">Run <em>OmniBot</em> completely free,<br>100% offline on your Mac.</div>
+   <div class="modal-sub">Using <strong style="color:var(--text)">Ollama</strong> — the easiest way to run open-source AI models locally. No API costs, no internet required, full privacy.</div>
+  </div>
+
+  <div class="modal-body">
+
+   <!-- Why Ollama -->
+   <div class="why-box">
+    <div class="why-item"><div class="why-icon">💰</div><div class="why-label">100% Free</div><div class="why-desc">No API keys, no credits, no subscriptions ever</div></div>
+    <div class="why-item"><div class="why-icon">🔒</div><div class="why-label">Private</div><div class="why-desc">Everything stays on your Mac. Nothing sent to cloud</div></div>
+    <div class="why-item"><div class="why-icon">⚡</div><div class="why-label">Fast on Mac</div><div class="why-desc">Uses Apple Silicon GPU via Metal for acceleration</div></div>
+   </div>
+
+   <!-- Model comparison -->
+   <div class="steps-title">🏆 Best models for your 16GB Mac — pick one</div>
+   <table class="model-table">
+    <tr><th>Model</th><th>Size</th><th>Quality</th><th>Speed</th><th>Best For</th></tr>
+    <tr class="rec-row">
+     <td><strong style="color:var(--jade)">llama3.1:8b</strong> ⭐ Recommended</td>
+     <td>4.7 GB</td><td><span class="badge best">Excellent</span></td><td>Fast</td><td>All-round best on 16GB</td>
+    </tr>
+    <tr>
+     <td><strong>mistral:7b</strong></td>
+     <td>4.1 GB</td><td><span class="badge good">Very Good</span></td><td>Fastest</td><td>Coding, tech tasks</td>
+    </tr>
+    <tr>
+     <td><strong>gemma2:9b</strong></td>
+     <td>5.5 GB</td><td><span class="badge best">Excellent</span></td><td>Medium</td><td>Creative writing, reasoning</td>
+    </tr>
+    <tr>
+     <td><strong>llama3.1:70b</strong></td>
+     <td>40 GB</td><td><span class="badge best">Best</span></td><td>Slow</td><td>❌ Too large for 16GB</td>
+    </tr>
+   </table>
+
+   <div class="note amber" style="margin-bottom:20px">
+    <span>⚡</span>
+    <span>On a Mac with Apple Silicon (M1/M2/M3/M4), Ollama uses the GPU automatically — models run <strong style="color:var(--text)">3–5x faster</strong> than on Intel Macs.</span>
+   </div>
+
+   <!-- Steps -->
+   <div class="steps-title">📋 Setup steps — 5 minutes total</div>
+
+   <div class="step">
+    <div class="step-left"><div class="step-num">1</div><div class="step-line"></div></div>
+    <div class="step-right">
+     <div class="step-title">Download & install Ollama</div>
+     <div class="step-desc">Go to ollama.com and click "Download for Mac". It's a normal .dmg file — drag to Applications like any Mac app. No Terminal needed for this step.</div>
+     <div class="cmd" onclick="copyCmd(this,'https://ollama.com')"><span class="cmd-text">🌐 https://ollama.com → Download for macOS</span><span class="copy-tag">open</span></div>
+     <div class="note sky"><span>ℹ️</span><span>After installing, you'll see the Ollama icon (a llama 🦙) in your Mac menu bar. That means it's running.</span></div>
+    </div>
+   </div>
+
+   <div class="step">
+    <div class="step-left"><div class="step-num">2</div><div class="step-line"></div></div>
+    <div class="step-right">
+     <div class="step-title">Open Terminal and pull your model</div>
+     <div class="step-desc">Press <strong style="color:var(--text)">⌘ + Space</strong>, type "Terminal", press Enter. Then run this command. It downloads the model (~4.7 GB) — takes 3–10 min depending on internet speed.</div>
+     <div class="cmd" onclick="copyCmd(this,'ollama pull llama3.1:8b')">
+      <span class="cmd-text">ollama pull llama3.1:8b</span><span class="copy-tag">copy</span>
+     </div>
+     <div class="cmd" onclick="copyCmd(this,'ollama pull mistral:7b')">
+      <span class="cmd-text">ollama pull mistral:7b</span><span class="copy-tag">copy (alternative)</span>
+     </div>
+     <div class="note green"><span>✅</span><span>You'll see a progress bar. When it says "success" the model is ready. You only do this once per model.</span></div>
+    </div>
+   </div>
+
+   <div class="step">
+    <div class="step-left"><div class="step-num">3</div><div class="step-line"></div></div>
+    <div class="step-right">
+     <div class="step-title">Start the Ollama API server</div>
+     <div class="step-desc">Ollama runs as a local web server on your Mac. Run this command in Terminal to start it. Keep this Terminal window open while using OmniBot.</div>
+     <div class="cmd" onclick="copyCmd(this,'ollama serve')">
+      <span class="cmd-text">ollama serve</span><span class="copy-tag">copy</span>
+     </div>
+     <div class="note sky"><span>ℹ️</span><span>The server starts at <code style="font-family:'JetBrains Mono',monospace;color:var(--amber)">http://localhost:11434</code>. If you see "address already in use" that means Ollama is already running — you're good.</span></div>
+    </div>
+   </div>
+
+   <div class="step">
+    <div class="step-left"><div class="step-num">4</div><div class="step-line"></div></div>
+    <div class="step-right">
+     <div class="step-title">Enable CORS (one-time fix for browser access)</div>
+     <div class="step-desc">By default, browsers can't call Ollama directly for security reasons. This one command fixes it permanently so OmniBot can connect from this HTML file.</div>
+     <div class="cmd" onclick="copyCmd(this,'launchctl setenv OLLAMA_ORIGINS \'*\'')">
+      <span class="cmd-text">launchctl setenv OLLAMA_ORIGINS '*'</span><span class="copy-tag">copy</span>
+     </div>
+     <div class="step-desc" style="margin-top:6px">Then restart Ollama (quit from menu bar icon → reopen app). Or run:</div>
+     <div class="cmd" onclick="copyCmd(this,'pkill ollama && ollama serve')">
+      <span class="cmd-text">pkill ollama && ollama serve</span><span class="copy-tag">copy</span>
+     </div>
+    </div>
+   </div>
+
+   <div class="step">
+    <div class="step-left"><div class="step-num">5</div></div>
+    <div class="step-right">
+     <div class="step-title">Test connection & launch OmniBot</div>
+     <div class="step-desc">Enter your Ollama URL and test the connection, then choose your model and launch.</div>
+    </div>
+   </div>
+
+   <!-- Connection tester -->
+   <div class="conn-test">
+    <div class="conn-title">🔌 Connect OmniBot to Ollama</div>
+    <div class="conn-row">
+     <input id="ollamaUrl" type="text" value="http://localhost:11434" placeholder="http://localhost:11434"/>
+     <button class="test-btn" onclick="testConnection()">Test Connection</button>
+    </div>
+    <div id="connStatus" style="margin-bottom:10px"></div>
+
+    <div class="stat-lbl" style="margin-bottom:6px">SELECT MODEL</div>
+    <select id="modelSelect">
+     <option value="llama3.1:8b">llama3.1:8b (Recommended)</option>
+     <option value="mistral:7b">mistral:7b (Fastest)</option>
+     <option value="gemma2:9b">gemma2:9b (Creative)</option>
+     <option value="llama3.2:3b">llama3.2:3b (Lightweight)</option>
+     <option value="custom">Custom model name…</option>
+    </select>
+    <input id="customModel" type="text" placeholder="Enter model name e.g. phi3:mini"
+     style="display:none;width:100%;background:#000;border:1px solid var(--border);border-radius:8px;padding:9px 13px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text);outline:none;margin-bottom:10px"/>
+
+    <button class="launch-btn" onclick="launchApp()" id="launchBtn">🚀 Launch OmniBot with Local AI</button>
+    <div class="skip-link"><a onclick="launchDemo()">Skip setup — try demo mode first</a></div>
+   </div>
+
+  </div>
+ </div>
+</div>
+
+<!-- ══════════════ MAIN APP ══════════════ -->
+<header>
+ <div class="logo">
+  <div class="logo-mark">Ω</div>
+  <div>
+   <div class="logo-name">Omni<span>Bot</span> <span style="font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace">Local</span></div>
+   <div class="logo-sub" id="statusLbl">Initialising…</div>
+  </div>
+ </div>
+ <div class="hdr-right">
+  <div class="clk" id="clk"></div>
+  <div class="hdr-pill"><div class="dot"></div><span id="modelLbl">—</span></div>
+  <button class="hdr-btn" onclick="document.getElementById('setupModal').style.display='flex'">⚙ Setup</button>
+  <div class="hdr-pill" style="gap:8px">
+   <div class="av usr" style="width:26px;height:26px;font-size:10px">BT</div>
+   <span style="font-size:12px">Bhanu Teja</span>
+  </div>
+ </div>
+</header>
+
+<div class="app">
+ <!-- Sidebar -->
+ <div class="sidebar">
+  <div class="sb-sec">
+   <div class="sb-label">Modules</div>
+   <button class="sb-btn on" onclick="sbClick(this)"><span class="sb-icon">🌐</span>All Domains</button>
+   <button class="sb-btn" onclick="sbClick(this)"><span class="sb-icon">💼</span>Career</button>
+   <button class="sb-btn" onclick="sbClick(this)"><span class="sb-icon">🏃</span>Health</button>
+   <button class="sb-btn" onclick="sbClick(this)"><span class="sb-icon">💰</span>Finance</button>
+   <button class="sb-btn" onclick="sbClick(this)"><span class="sb-icon">🎬</span>Content</button>
+   <button class="sb-btn" onclick="sbClick(this)"><span class="sb-icon">🔮</span>Astrology</button>
+   <button class="sb-btn" onclick="sbClick(this)"><span class="sb-icon">⚡</span>n8n / DevOps</button>
+   <button class="sb-btn" onclick="sbClick(this)"><span class="sb-icon">🧘</span>Wellness</button>
+  </div>
+  <div class="sb-sec" style="flex:1;overflow-y:auto">
+   <div class="sb-label">Session</div>
+   <div class="stat-card"><div class="stat-lbl">ENGINE</div><div class="stat-v jade" id="engineLbl" style="font-size:11px">—</div></div>
+   <div class="stat-card"><div class="stat-lbl">MESSAGES</div><div class="stat-v amber" id="msgCnt">0</div></div>
+   <div class="stat-card"><div class="stat-lbl">CONTEXT</div><div class="stat-v sky" id="ctxCnt">0 msgs</div></div>
+   <div class="stat-card"><div class="stat-lbl">STATUS</div><div class="stat-v" id="aiStatus" style="font-size:11px;color:var(--muted)">—</div></div>
+  </div>
+ </div>
+
+ <!-- Chat -->
+ <div class="chat">
+  <div class="msgs" id="msgs">
+   <div class="datechip" id="datechip"></div>
+   <div class="welcome">
+    <div class="wc-title">Namaste, <em>Bhanu Teja!</em> 🙏</div>
+    <div class="wc-sub" id="wcSub">Connecting to your local AI…</div>
+    <div class="grid8">
+     <div class="gc" onclick="ask('Plan my morning routine for a TCS tech pro in Hyderabad')"><div class="gc-e">📅</div><div class="gc-n">Daily Plan</div></div>
+     <div class="gc" onclick="ask('Write a YouTube script about top AI tools for 2025')"><div class="gc-e">🎬</div><div class="gc-n">Content</div></div>
+     <div class="gc" onclick="ask('Vedic astrology insight and lucky timings for today')"><div class="gc-e">🔮</div><div class="gc-n">Astrology</div></div>
+     <div class="gc" onclick="ask('Design an n8n workflow to automate Instagram posting')"><div class="gc-e">⚡</div><div class="gc-n">n8n Auto</div></div>
+     <div class="gc" onclick="ask('Monthly budget tracker in INR for Hyderabad living')"><div class="gc-e">💰</div><div class="gc-n">Finance</div></div>
+     <div class="gc" onclick="ask('30-minute home workout for a desk-bound tech professional')"><div class="gc-e">🏋️</div><div class="gc-n">Fitness</div></div>
+     <div class="gc" onclick="ask('Career roadmap from QA testing to DevOps Engineer at TCS')"><div class="gc-e">💼</div><div class="gc-n">Career</div></div>
+     <div class="gc" onclick="ask('Budget 2-day weekend trip from Hyderabad')"><div class="gc-e">✈️</div><div class="gc-n">Travel</div></div>
+    </div>
+   </div>
+  </div>
+
+  <div class="input-area">
+   <div class="inp-info">
+    <div class="inp-stat">Context: <span id="ctxStat">0</span> msgs · Model: <span id="mdlStat">—</span></div>
+    <button class="clear-btn" onclick="clearChat()">✕ clear chat</button>
+   </div>
+   <div class="chips">
+    <span class="chip" onclick="ask('Plan my morning routine')">📅 Morning</span>
+    <span class="chip" onclick="ask('YouTube script on AI automation')">🎬 Script</span>
+    <span class="chip" onclick="ask('DevOps roadmap 3 months')">💼 Career</span>
+    <span class="chip" onclick="ask('5-minute meditation')">🧘 Meditate</span>
+    <span class="chip" onclick="ask('Vedic astrology for today')">🔮 Astro</span>
+    <span class="chip" onclick="ask('n8n expense tracker workflow')">⚡ n8n</span>
+   </div>
+   <div class="inp-wrap">
+    <textarea id="ci" rows="1" placeholder="Bhanu Ask whatever you want" onkeydown="hk(event)" oninput="ar(this)"></textarea>
+    <div style="display:flex;align-items:center;gap:6px">
+     <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted)">⌘↵</span>
+     <button class="send" id="sendBtn" onclick="send()">➤</button>
+    </div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────────
+let OLLAMA_URL = 'http://localhost:11434';
+let MODEL = 'llama3.1:8b';
+let IS_DEMO = false;
+let busy = false;
+let msgCount = 0;
+let history = []; // [{role,content}]
+
+const SYSTEM = `You are OmniBot, the all-in-one AI life companion for Bhanu Teja.
+
+USER PROFILE:
+- Name: Bhanu Teja | Location: Uppal Kalan, Hyderabad, Telangana, India
+- Work: Tech professional at TCS — QA/Testing transitioning to DevOps & Data Engineering
+- Hobbies: Content creator (YouTube/Instagram — AI videos, retro art), Vedic astrology enthusiast, n8n automation builder
+- Goals: Career → DevOps/Data Eng, master n8n, grow content brand, balanced life
+
+RESPONSE STYLE:
+- Always greet "Hi Bhanu!"
+- Use Indian context: ₹ INR, Indian foods, Hyderabad locations, Indian apps
+- Be warm, actionable, optimistic
+- Structure: Quick acknowledgment → Core response (use ## headers, bullets, tables) → 2-3 Action Items (→ prefix) → Follow-up question in italics
+- Use markdown: **bold**, *italic*, code blocks, tables
+- No medical diagnoses, legal or investment advice — say "Consult a professional"`;
+
+// ── Setup ──────────────────────────────────────────────────────────────────────
+document.getElementById('modelSelect').onchange = function() {
+  const ci = document.getElementById('customModel');
+  ci.style.display = this.value === 'custom' ? 'block' : 'none';
+};
+
+async function testConnection() {
+  const url = document.getElementById('ollamaUrl').value.trim();
+  const s = document.getElementById('connStatus');
+  s.innerHTML = '<span style="color:var(--amber)">⏳ Testing connection…</span>';
+  try {
+    const r = await fetch(url + '/api/tags', {signal: AbortSignal.timeout(4000)});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    const models = (data.models || []).map(m => m.name);
+    if (models.length > 0) {
+      // Populate select with installed models
+      const sel = document.getElementById('modelSelect');
+      sel.innerHTML = '';
+      models.forEach(m => {
+        const o = document.createElement('option');
+        o.value = m; o.textContent = m;
+        if (m.includes('llama3.1:8b')) o.selected = true;
+        sel.appendChild(o);
+      });
+      const co = document.createElement('option');
+      co.value = 'custom'; co.textContent = 'Custom model name…';
+      sel.appendChild(co);
+      s.innerHTML = `<span style="color:var(--jade)">✅ Connected! Found ${models.length} installed model(s): ${models.slice(0,3).join(', ')}${models.length>3?'…':''}</span>`;
+    } else {
+      s.innerHTML = `<span style="color:var(--amber)">⚠️ Ollama is running but no models installed yet. Run: <code style="font-family:'JetBrains Mono',monospace;color:var(--amber)">ollama pull llama3.1:8b</code></span>`;
+    }
+  } catch(e) {
+    s.innerHTML = `<span style="color:var(--rose)">❌ Can't connect to Ollama. Make sure it's running (<code style="font-family:'JetBrains Mono',monospace">ollama serve</code> in Terminal) and CORS is enabled (Step 4).</span>`;
+  }
+}
+
+function launchApp() {
+  const url = document.getElementById('ollamaUrl').value.trim();
+  const sel = document.getElementById('modelSelect');
+  const mdl = sel.value === 'custom'
+    ? document.getElementById('customModel').value.trim()
+    : sel.value;
+  if (!mdl) { showToast('⚠️ Enter a model name'); return; }
+  OLLAMA_URL = url; MODEL = mdl; IS_DEMO = false;
+  activateApp();
+}
+function launchDemo() { IS_DEMO = true; activateApp(); }
+
+function activateApp() {
+  document.getElementById('setupModal').style.display = 'none';
+  const live = !IS_DEMO;
+  document.getElementById('statusLbl').textContent = live ? `Local AI · ${MODEL}` : 'Demo Mode';
+  document.getElementById('modelLbl').textContent = live ? MODEL : 'demo';
+  document.getElementById('engineLbl').textContent = live ? 'Ollama (local)' : 'Demo';
+  document.getElementById('aiStatus').textContent = live ? 'Online · Free' : 'Demo Mode';
+  document.getElementById('aiStatus').style.color = live ? 'var(--jade)' : 'var(--amber)';
+  document.getElementById('mdlStat').textContent = live ? MODEL : 'demo';
+  document.getElementById('wcSub').textContent = live
+    ? `Running ${MODEL} locally — free, private, offline. Ask me anything!`
+    : 'Demo mode. Click ⚙ Setup to connect Ollama.';
+  if (live) showToast(`✅ ${MODEL} connected! OmniBot is live.`);
+  else showToast('🟡 Demo mode. No local AI connected.');
+  document.getElementById('ci').focus();
+}
+
+// ── Clock ──────────────────────────────────────────────────────────────────────
+setInterval(()=>{
+  document.getElementById('clk').textContent='🇮🇳 '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour12:true,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+},1000);
+document.getElementById('datechip').textContent = new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+// ── UI helpers ─────────────────────────────────────────────────────────────────
+function sbClick(b){document.querySelectorAll('.sb-btn').forEach(x=>x.classList.remove('on'));b.classList.add('on');}
+function ask(t){document.getElementById('ci').value=t;ar(document.getElementById('ci'));document.getElementById('ci').focus();}
+function ar(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,100)+'px';}
+function hk(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();send();}}
+function scr(){const m=document.getElementById('msgs');m.scrollTop=m.scrollHeight;}
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function copyCmd(el, text) {
+  navigator.clipboard?.writeText(text).catch(()=>{});
+  const tag = el.querySelector('.copy-tag');
+  if(tag){const orig=tag.textContent;tag.textContent='✓ copied';tag.classList.add('copied');setTimeout(()=>{tag.textContent=orig;tag.classList.remove('copied');},1500);}
+}
+
+function showToast(msg){
+  const t=document.createElement('div');t.className='toast';t.textContent=msg;
+  document.body.appendChild(t);setTimeout(()=>t.remove(),3100);
+}
+
+function addUserMsg(text){
+  const m=document.getElementById('msgs');
+  const d=document.createElement('div');d.className='msg u';
+  const time=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});
+  d.innerHTML=`<div class="av usr">BT</div><div><div class="bubble">${esc(text)}</div><div class="meta" style="text-align:right">${time} · You</div></div>`;
+  m.appendChild(d);scr();
+}
+
+function showTyping(){
+  const m=document.getElementById('msgs');
+  const d=document.createElement('div');d.className='typing';d.id='typer';
+  d.innerHTML=`<div class="av bot">Ω</div><div class="t-dots"><span></span><span></span><span></span></div>`;
+  m.appendChild(d);scr();
+}
+function rmTyping(){const t=document.getElementById('typer');if(t)t.remove();}
+
+// ── Markdown renderer ──────────────────────────────────────────────────────────
+function md(text){
+  return text
+    .replace(/```(\w*)\n?([\s\S]*?)```/g,'<pre><code>$2</code></pre>')
+    .replace(/`([^`\n]+)`/g,'<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*([^*\n]+)\*/g,'<em>$1</em>')
+    .replace(/^## (.+)$/gm,'<h3 style="color:var(--jade);font-family:\'DM Serif Display\',serif;font-size:15px;margin:10px 0 5px">$1</h3>')
+    .replace(/^### (.+)$/gm,'<h3>$1</h3>')
+    .replace(/^---$/gm,'<hr>')
+    .replace(/^→ (.+)$/gm,'<li style="color:var(--jade2);list-style:none;padding-left:4px">→ $1</li>')
+    .replace(/^[•\-\*] (.+)$/gm,'<li>$1</li>')
+    .replace(/^\d+\. (.+)$/gm,'<li>$1</li>')
+    .replace(/(<li[^>]*>[\s\S]*?<\/li>\n?)+/g,m=>'<ul style="padding-left:16px;margin:6px 0">'+m+'</ul>')
+    .replace(/\n\n/g,'</p><p style="margin-bottom:6px">')
+    .replace(/\n/g,'<br>')
+    .replace(/^/,'<p style="margin-bottom:6px">')
+    .replace(/$/,'</p>');
+}
+
+function addBotMsg(html, raw=false){
+  const m=document.getElementById('msgs');
+  const d=document.createElement('div');d.className='msg';
+  const time=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});
+  d.innerHTML=`<div class="av bot">Ω</div><div style="max-width:78%"><div class="bubble">${raw?html:md(html)}</div><div class="meta">OmniBot · ${MODEL} · ${time}</div></div>`;
+  m.appendChild(d);scr();
+}
+
+// ── SEND ───────────────────────────────────────────────────────────────────────
+async function send(){
+  if(busy)return;
+  const inp=document.getElementById('ci');
+  const text=inp.value.trim();
+  if(!text)return;
+  inp.value='';inp.style.height='auto';
+  msgCount++;
+  document.getElementById('msgCnt').textContent=msgCount;
+  addUserMsg(text);
+  history.push({role:'user',content:text});
+  document.getElementById('ctxCnt').textContent=history.length+' msgs';
+  document.getElementById('ctxStat').textContent=history.length;
+
+  if(IS_DEMO){
+    showTyping();await sleep(900);rmTyping();
+    addBotMsg(demoResp(text));
+    return;
+  }
+
+  busy=true;
+  document.getElementById('sendBtn').disabled=true;
+  showTyping();
+
+  try {
+    // ── Ollama /api/chat (streaming) ──────────────────────────────────────────
+    const resp = await fetch(OLLAMA_URL+'/api/chat',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: MODEL,
+        stream: true,
+        messages:[
+          {role:'system',content:SYSTEM},
+          ...history
+        ]
+      })
+    });
+
+    if(!resp.ok){
+      const err=await resp.text();
+      throw new Error(`Ollama error: ${resp.status} — ${err.substring(0,120)}`);
+    }
+
+    rmTyping();
+
+    // Create streaming bubble
+    const msgEl=document.createElement('div');msgEl.className='msg';
+    const time=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});
+    const bubbleId='b'+Date.now();
+    msgEl.innerHTML=`<div class="av bot">Ω</div><div style="max-width:78%"><div class="bubble" id="${bubbleId}"><span class="cursor"></span></div><div class="meta">OmniBot · ${MODEL} · ${time}</div></div>`;
+    document.getElementById('msgs').appendChild(msgEl);
+    const bubble=document.getElementById(bubbleId);
+
+    // Stream reader
+    const reader=resp.body.getReader();
+    const decoder=new TextDecoder();
+    let fullText='';
+
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      const chunk=decoder.decode(value,{stream:true});
+      const lines=chunk.split('\n').filter(l=>l.trim());
+      for(const line of lines){
+        try{
+          const j=JSON.parse(line);
+          if(j.message?.content){
+            fullText+=j.message.content;
+            bubble.innerHTML=md(fullText)+'<span class="cursor"></span>';
+            scr();
+          }
+          if(j.done){
+            bubble.innerHTML=md(fullText);
+            history.push({role:'assistant',content:fullText});
+            document.getElementById('ctxCnt').textContent=history.length+' msgs';
+            document.getElementById('ctxStat').textContent=history.length;
+          }
+        }catch{}
+      }
+    }
+
+  }catch(e){
+    rmTyping();
+    let tip='';
+    if(e.message.includes('fetch')||e.message.includes('Failed')||e.message.includes('NetworkError')){
+      tip=' → Is Ollama running? Run <code style="font-family:JetBrains Mono,monospace">ollama serve</code> in Terminal.';
+    }else if(e.message.includes('404')){
+      tip=` → Model "${MODEL}" not found. Run <code style="font-family:JetBrains Mono,monospace">ollama pull ${MODEL}</code>`;
+    }else if(e.message.includes('CORS')||e.message.includes('cors')){
+      tip=' → CORS not enabled. Run Step 4 commands and restart Ollama.';
+    }
+    addBotMsg(`<div class="err-box">⚠️ <strong>Connection Error:</strong> ${esc(e.message)}${tip}</div>`,true);
+    history.pop();
+  }finally{
+    busy=false;
+    document.getElementById('sendBtn').disabled=false;
+  }
+}
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+function clearChat(){
+  history=[];
+  const m=document.getElementById('msgs');
+  while(m.children.length>2)m.removeChild(m.lastChild);
+  msgCount=0;
+  document.getElementById('msgCnt').textContent='0';
+  document.getElementById('ctxCnt').textContent='0 msgs';
+  document.getElementById('ctxStat').textContent='0';
+  showToast('🧹 Chat cleared');
+}
+
+// ── Demo fallback ──────────────────────────────────────────────────────────────
+function demoResp(input){
+  return `<div style="background:#1a1000;border:1px solid #78350f;border-radius:8px;padding:9px 13px;font-size:12px;color:var(--amber);margin-bottom:10px">
+  🟡 <strong>Demo Mode</strong> — Click <strong>⚙ Setup</strong> in the header to connect Ollama for real AI responses.
+</div>
+<p><strong>Hi Bhanu!</strong> This is a demo reply for: <em>"${esc(input.substring(0,60))}"</em></p>
+<p>Once Ollama is connected and running with <code>llama3.1:8b</code>, you'll get fully intelligent, personalised responses — running 100% free on your Mac, no internet needed.</p>
+<p>→ Follow the 5 setup steps in the <strong>⚙ Setup</strong> panel to go live.</p>
+<p><em>Need help with any step of the setup?</em></p>`;
+}
+</script>
+</body>
+</html>
